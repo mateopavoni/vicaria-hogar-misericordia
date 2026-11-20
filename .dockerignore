@@ -1,0 +1,13 @@
+# Contexto de build desde la raiz del monorepo (ver Dockerfile).
+.git/
+.ai/
+.opencode/
+.github/
+docs/
+frontend/node_modules/
+frontend/dist/
+**/bin/
+**/obj/
+**/.vs/
+**/.env
+**/appsettings.*.local.json

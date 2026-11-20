@@ -1,0 +1,53 @@
+# Compose de despliegue del monorepo (backend .NET 9 + frontend Angular + SQL Server).
+# Lo usa el pipeline de GitLab desde la raiz: docker compose -p "$CI_PROJECT_PATH_SLUG" up -d --build
+# Variables requeridas (GitLab Settings > CI/CD > Variables, NUNCA en el repo):
+#   MSSQL_SA_PASSWORD, JWT_KEY
+# Opcionales: ASPNETCORE_ENVIRONMENT (default Production en servidor, sin seed ni swagger),
+# FRONTEND_URL (origen publico del frontend, p. ej. http://IP:PUERTO; se define cuando DevOps asigne puertos).
+# TODO(DevOps): coordinar puertos del ambiente compartido (hoy 5000 api, 4200 web, 1434 sql).
+# Sin container_name a proposito: el flag -p del runner aisla los contenedores por proyecto.
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+      MSSQL_PID: "Express"
+    ports:
+      - "1434:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
+      ASPNETCORE_URLS: "http://+:5000"
+      ConnectionStrings__VicariaDb: "Server=sql,1433;Database=VicariaDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;"
+      Jwt__Key: "${JWT_KEY}"
+      Cors__AllowedOrigins__0: "${FRONTEND_URL:-}"
+    ports:
+      - "5000:5000"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.local
+    depends_on:
+      - api
+    ports:
+      - "4200:80"
+
+volumes:
+  sqldata:
