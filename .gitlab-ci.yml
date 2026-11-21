@@ -15,3 +15,22 @@ deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
+# TEMPORAL: bootstrap del admin inicial en Production (tabla users vacia, sin seed).
+# Requiere variables ADMIN_EMAIL y ADMIN_PASSWORD (enmascaradas, NO commitear valores).
+# Re-ejecutable: si el email ya existe, el register devuelve duplicado y el UPDATE igual activa.
+# BORRAR este job y las variables ADMIN_* tras el primer uso exitoso.
+bootstrap_admin:
+  stage: deploy
+  tags:
+    - Estudiantes
+  script:
+    - echo "=== Registro ==="
+    - curl -s -w "\nregister:%{http_code}\n" -X POST http://localhost:5000/api/auth/register -H 'Content-Type: application/json' -d "{\"firstName\":\"Admin\",\"lastName\":\"Vicaria\",\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+    - echo "=== Activacion ==="
+    - docker compose -p "$CI_PROJECT_PATH_SLUG" exec -T sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d VicariaDb -Q "UPDATE users SET Status='Active', RoleId='11111111-1111-1111-1111-111111111111' WHERE Email='$ADMIN_EMAIL'"
+    - echo "=== Verificacion ==="
+    - docker compose -p "$CI_PROJECT_PATH_SLUG" exec -T sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d VicariaDb -Q "SELECT Email, Status FROM users WHERE Email='$ADMIN_EMAIL'"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+
