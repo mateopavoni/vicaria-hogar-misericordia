@@ -4,7 +4,8 @@
 #   MSSQL_SA_PASSWORD, JWT_KEY
 # Opcionales: ASPNETCORE_ENVIRONMENT (default Production en servidor, sin seed ni swagger),
 # FRONTEND_URL (origen publico del frontend, p. ej. http://IP:PUERTO; se define cuando DevOps asigne puertos).
-# TODO(DevOps): coordinar puertos del ambiente compartido (hoy 5000 api, 4200 web, 1434 sql).
+# Puertos provisorios: el 4200 lo ocupa cliente-icgb-iscgb-frontend (relevado 2026-11-21),
+# por eso web usa 4201. Pendiente confirmacion definitiva de DevOps.
 # Sin container_name a proposito: el flag -p del runner aisla los contenedores por proyecto.
 
 services:
@@ -47,7 +48,7 @@ services:
     depends_on:
       - api
     ports:
-      - "4200:80"
+      - "4201:80"
 
 volumes:
   sqldata:
