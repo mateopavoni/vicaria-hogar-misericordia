@@ -25,7 +25,7 @@ bootstrap_admin:
     - Estudiantes
   script:
     - echo "=== Registro ==="
-    - curl -s -w "\nregister:%{http_code}\n" -X POST http://localhost:5000/api/auth/register -H 'Content-Type: application/json' -d "{\"firstName\":\"Admin\",\"lastName\":\"Vicaria\",\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+    - curl -s -w "\nregister:%{http_code}\n" -X POST http://localhost:5000/api/auth/register -H 'Content-Type:application/json' -d "{\"firstName\":\"Admin\",\"lastName\":\"Vicaria\",\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
     - echo "=== Activacion ==="
     - docker compose -p "$CI_PROJECT_PATH_SLUG" exec -T sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d VicariaDb -Q "UPDATE users SET Status='Active', RoleId='11111111-1111-1111-1111-111111111111' WHERE Email='$ADMIN_EMAIL'"
     - echo "=== Verificacion ==="
