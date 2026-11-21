@@ -15,18 +15,3 @@ deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
-# TEMPORAL: smoke test post-deploy via runner (el firewall externo filtra, se prueba local).
-# Usa ADMIN_EMAIL/ADMIN_PASSWORD existentes. BORRAR este job y las variables ADMIN_* al terminar.
-smoke_test:
-  stage: deploy
-  tags:
-    - Estudiantes
-  script:
-    - echo "=== Web ==="
-    - curl -s -o /dev/null -w "web:%{http_code}\n" --max-time 30 http://localhost:4201
-    - echo "=== Login API (valida DB + firma JWT) ==="
-    - curl -s -o /dev/null -w "login:%{http_code}\n" --max-time 30 -X POST http://localhost:5000/api/auth/login -H 'Content-Type:application/json' -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-      when: manual
-
