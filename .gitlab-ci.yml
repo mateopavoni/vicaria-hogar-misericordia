@@ -14,3 +14,18 @@ deploy:
     - docker compose -p "$CI_PROJECT_PATH_SLUG" ps
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+# TEMPORAL: relevamiento de puertos en la VM compartida (SSH bloqueado, se usa el runner).
+# Se ejecuta manual con el boton play. BORRAR este job cuando Lucas asigne los puertos definitivos.
+debug_ports:
+  stage: deploy
+  tags:
+    - Estudiantes
+  script:
+    - echo "=== Puertos en uso ==="
+    - ss -tlnp
+    - echo "=== Contenedores ==="
+    - docker ps --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
