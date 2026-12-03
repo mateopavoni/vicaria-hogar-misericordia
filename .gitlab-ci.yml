@@ -15,3 +15,15 @@ deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
+# TEMPORAL: verifica que el frontend responda despues del deploy (se prueba local porque
+# el firewall externo filtra). Se ejecuta manual con play. BORRAR al terminar la verificacion.
+smoke_web:
+  stage: deploy
+  tags:
+    - Estudiantes
+  script:
+    - curl -s -o /dev/null -w "web:%{http_code}\n" --max-time 30 http://localhost:4201
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+
