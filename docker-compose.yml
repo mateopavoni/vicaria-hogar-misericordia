@@ -1,13 +1,3 @@
-# Compose de despliegue del monorepo (backend .NET 9 + frontend Angular + SQL Server).
-# Lo usa el pipeline de GitLab desde la raiz: docker compose -p "$CI_PROJECT_PATH_SLUG" up -d --build
-# Variables requeridas (GitLab Settings > CI/CD > Variables, NUNCA en el repo):
-#   MSSQL_SA_PASSWORD, JWT_KEY
-# Opcionales: ASPNETCORE_ENVIRONMENT (default Production en servidor, sin seed ni swagger),
-# FRONTEND_URL (origen publico del frontend, p. ej. http://IP:PUERTO; se define cuando DevOps asigne puertos).
-# Puertos provisorios: el 4200 lo ocupa cliente-icgb-iscgb-frontend (relevado 2026-11-21),
-# por eso web usa 4201. Pendiente confirmacion definitiva de DevOps.
-# Sin container_name a proposito: el flag -p del runner aisla los contenedores por proyecto.
-
 services:
   sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
