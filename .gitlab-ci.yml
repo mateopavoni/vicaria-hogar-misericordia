@@ -1,5 +1,7 @@
 # Pipeline de build, test y despliegue
-# Variables requeridas: MSSQL_SA_PASSWORD, JWT_KEY, FRONTEND_URL.
+# Variables requeridas: MSSQL_SA_PASSWORD, JWT_KEY, FRONTEND_URL,
+# SSH_HOST (usuario@host), SSH_PRIVATE_KEY (o SSH_PASSWORD) y DEPLOY_PATH.
+# Opcional: SSH_PORT (default 22).
 
 stages:
   - build
@@ -51,13 +53,23 @@ test_integration:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
+deploy_check:
+  stage: test
+  tags:
+    - Estudiantes
+  when: manual
+  allow_failure: true
+  script:
+    - sh scripts/deploy.sh --check
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
 deploy:
   stage: deploy
   tags:
     - Estudiantes
   resource_group: deploy
   script:
-    - docker compose -p "$CI_PROJECT_PATH_SLUG" up -d --build
-    - docker compose -p "$CI_PROJECT_PATH_SLUG" ps
+    - sh scripts/deploy.sh
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
