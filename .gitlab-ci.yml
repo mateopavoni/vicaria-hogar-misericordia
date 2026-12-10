@@ -1,8 +1,55 @@
-# Pipeline de despliegue
-# Variables requeridas: MSSQL_SA_PASSWORD, JWT_KEY.
+# Pipeline de build, test y despliegue
+# Variables requeridas: MSSQL_SA_PASSWORD, JWT_KEY, FRONTEND_URL.
 
 stages:
+  - build
+  - test
   - deploy
+
+variables:
+  TEST_IMAGE: vicaria-dotnet-test
+  NUGET_CACHE_VOLUME: "${CI_PROJECT_PATH_SLUG}-nuget"
+  NPM_CACHE_VOLUME: "${CI_PROJECT_PATH_SLUG}-npm"
+
+build:
+  stage: build
+  tags:
+    - Estudiantes
+  script:
+    - docker compose -p "$CI_PROJECT_PATH_SLUG" config --quiet
+    - docker build -f backend/Dockerfile.test -t "$TEST_IMAGE" backend
+    - docker compose -p "$CI_PROJECT_PATH_SLUG" build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+test_backend:
+  stage: test
+  tags:
+    - Estudiantes
+  script:
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -v "$NUGET_CACHE_VOLUME:/tmp/nuget" -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.UnitTests -c Release
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+test_frontend:
+  stage: test
+  tags:
+    - Estudiantes
+  script:
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm -v "$NPM_CACHE_VOLUME:/tmp/npm" -v "$CI_PROJECT_DIR/frontend:/src:ro" -w /tmp node:22-alpine sh -c 'mkdir -p /tmp/work && cp -a /src/. /tmp/work/ && cd /tmp/work && npm ci --no-audit --no-fund && npx ng test --watch=false'
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+test_integration:
+  stage: test
+  tags:
+    - Estudiantes
+  when: manual
+  allow_failure: true
+  script:
+    - docker run --rm --network host --user "$(id -u):$(id -g)" --group-add "$(stat -c '%g' /var/run/docker.sock)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -e DOCKER_HOST=unix:///var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=localhost -v /var/run/docker.sock:/var/run/docker.sock -v "$NUGET_CACHE_VOLUME:/tmp/nuget" -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.IntegrationTests -c Release
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
 deploy:
   stage: deploy
@@ -14,4 +61,3 @@ deploy:
     - docker compose -p "$CI_PROJECT_PATH_SLUG" ps
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-
