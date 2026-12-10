@@ -69,6 +69,8 @@ deploy:
   tags:
     - Estudiantes
   resource_group: deploy
+  when: manual
+  allow_failure: false
   script:
     - sh scripts/deploy.sh
   rules:
