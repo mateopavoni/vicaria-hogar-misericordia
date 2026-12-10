@@ -10,8 +10,7 @@ stages:
 
 variables:
   TEST_IMAGE: vicaria-dotnet-test
-  NUGET_CACHE_VOLUME: "${CI_PROJECT_PATH_SLUG}-nuget"
-  NPM_CACHE_VOLUME: "${CI_PROJECT_PATH_SLUG}-npm"
+  DEPLOY_IMAGE: vicaria-deploy
 
 build:
   stage: build
@@ -20,6 +19,7 @@ build:
   script:
     - docker compose -p "$CI_PROJECT_PATH_SLUG" config --quiet
     - docker build -f backend/Dockerfile.test -t "$TEST_IMAGE" backend
+    - docker build -f Dockerfile.deploy -t "$DEPLOY_IMAGE" .
     - docker compose -p "$CI_PROJECT_PATH_SLUG" build
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
@@ -29,7 +29,7 @@ test_backend:
   tags:
     - Estudiantes
   script:
-    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -v "$NUGET_CACHE_VOLUME:/tmp/nuget" -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.UnitTests -c Release
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.UnitTests -c Release
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
@@ -38,7 +38,7 @@ test_frontend:
   tags:
     - Estudiantes
   script:
-    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm -v "$NPM_CACHE_VOLUME:/tmp/npm" -v "$CI_PROJECT_DIR/frontend:/src:ro" -w /tmp node:22-alpine sh -c 'mkdir -p /tmp/work && cp -a /src/. /tmp/work/ && cd /tmp/work && npm ci --no-audit --no-fund && npx ng test --watch=false'
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm -v "$CI_PROJECT_DIR/frontend:/src:ro" -w /tmp node:22-alpine sh -c 'mkdir -p /tmp/work && cp -a /src/. /tmp/work/ && cd /tmp/work && npm ci --no-audit --no-fund && npx ng test --watch=false'
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
@@ -49,7 +49,7 @@ test_integration:
   when: manual
   allow_failure: true
   script:
-    - docker run --rm --network host --user "$(id -u):$(id -g)" --group-add "$(stat -c '%g' /var/run/docker.sock)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -e DOCKER_HOST=unix:///var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=localhost -v /var/run/docker.sock:/var/run/docker.sock -v "$NUGET_CACHE_VOLUME:/tmp/nuget" -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.IntegrationTests -c Release
+    - docker run --rm --network host --user "$(id -u):$(id -g)" --group-add "$(stat -c '%g' /var/run/docker.sock)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -e DOCKER_HOST=unix:///var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=localhost -v /var/run/docker.sock:/var/run/docker.sock -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.IntegrationTests -c Release
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
@@ -60,7 +60,7 @@ deploy_check:
   when: manual
   allow_failure: true
   script:
-    - sh scripts/deploy.sh --check
+    - docker run --rm -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e CI_PROJECT_PATH_SLUG -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh --check
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
@@ -72,6 +72,6 @@ deploy:
   when: manual
   allow_failure: false
   script:
-    - sh scripts/deploy.sh
+    - docker run --rm -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e DEPLOY_PATH -e CI_PROJECT_PATH_SLUG -e MSSQL_SA_PASSWORD -e JWT_KEY -e FRONTEND_URL -e ASPNETCORE_ENVIRONMENT -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

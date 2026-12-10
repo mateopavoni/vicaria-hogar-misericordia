@@ -61,7 +61,7 @@ done
 
 echo "Empaquetando proyecto..."
 TAR_FILE="$(mktemp)"
-git -C "$CI_PROJECT_DIR" archive --format=tar.gz -o "$TAR_FILE" HEAD
+git -c safe.directory='*' -C "$CI_PROJECT_DIR" archive --format=tar.gz -o "$TAR_FILE" HEAD
 
 echo "Copiando a $SSH_HOST:$DEPLOY_PATH ..."
 remote "mkdir -p '$DEPLOY_PATH'"
