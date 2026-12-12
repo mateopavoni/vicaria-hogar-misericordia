@@ -74,8 +74,6 @@ deploy:
   tags:
     - Estudiantes
   resource_group: deploy
-  when: manual
-  allow_failure: false
   script:
     - docker run --rm --network host -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e DEPLOY_PATH -e CI_PROJECT_PATH_SLUG -e MSSQL_SA_PASSWORD -e JWT_KEY -e FRONTEND_URL -e ASPNETCORE_ENVIRONMENT -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh
   rules:
@@ -86,9 +84,7 @@ smoke:
   tags:
     - Estudiantes
   needs:
-    - build
-  when: manual
-  allow_failure: true
+    - deploy
   script:
     - docker run --rm --network host -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/smoke.sh
   rules:
