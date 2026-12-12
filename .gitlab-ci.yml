@@ -11,6 +11,7 @@ stages:
 variables:
   TEST_IMAGE: vicaria-dotnet-test
   DEPLOY_IMAGE: vicaria-deploy
+  NUGET_CACHE_VOLUME: "${CI_PROJECT_PATH_SLUG}-nuget"
 
 build:
   stage: build
@@ -28,8 +29,10 @@ test_backend:
   stage: test
   tags:
     - Estudiantes
+  timeout: 1h 30m
   script:
-    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.UnitTests -c Release
+    - docker run --rm -v "$NUGET_CACHE_VOLUME:/cache" alpine:3.20 chown -R "$(id -u):$(id -g)" /cache
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -v "$NUGET_CACHE_VOLUME:/tmp/nuget" -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.UnitTests -c Release
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
@@ -49,7 +52,8 @@ test_integration:
   when: manual
   allow_failure: true
   script:
-    - docker run --rm --network host --user "$(id -u):$(id -g)" --group-add "$(stat -c '%g' /var/run/docker.sock)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -e DOCKER_HOST=unix:///var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=localhost -v /var/run/docker.sock:/var/run/docker.sock -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.IntegrationTests -c Release
+    - docker run --rm -v "$NUGET_CACHE_VOLUME:/cache" alpine:3.20 chown -R "$(id -u):$(id -g)" /cache
+    - docker run --rm --network host --user "$(id -u):$(id -g)" --group-add "$(stat -c '%g' /var/run/docker.sock)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_NOLOGO=1 -e DOCKER_HOST=unix:///var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=localhost -v /var/run/docker.sock:/var/run/docker.sock -v "$NUGET_CACHE_VOLUME:/tmp/nuget" -v "$CI_PROJECT_DIR/backend:/src" -w /src "$TEST_IMAGE" dotnet test tests/Vicaria.IntegrationTests -c Release
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
