@@ -64,7 +64,7 @@ deploy_check:
   when: manual
   allow_failure: true
   script:
-    - docker run --rm -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e CI_PROJECT_PATH_SLUG -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh --check
+    - docker run --rm --network host -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e CI_PROJECT_PATH_SLUG -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh --check
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
@@ -76,6 +76,6 @@ deploy:
   when: manual
   allow_failure: false
   script:
-    - docker run --rm -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e DEPLOY_PATH -e CI_PROJECT_PATH_SLUG -e MSSQL_SA_PASSWORD -e JWT_KEY -e FRONTEND_URL -e ASPNETCORE_ENVIRONMENT -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh
+    - docker run --rm --network host -e HOME=/tmp -e CI_PROJECT_DIR=/project -e SSH_HOST -e SSH_PASSWORD -e SSH_PORT -e DEPLOY_PATH -e CI_PROJECT_PATH_SLUG -e MSSQL_SA_PASSWORD -e JWT_KEY -e FRONTEND_URL -e ASPNETCORE_ENVIRONMENT -v "$CI_PROJECT_DIR:/project:ro" -w /project "$DEPLOY_IMAGE" sh scripts/deploy.sh
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
