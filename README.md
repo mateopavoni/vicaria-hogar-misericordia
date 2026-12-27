@@ -229,3 +229,8 @@ Todos los endpoints, con sus parámetros y respuestas, se pueden probar desde Sw
 - Amanda Torres
 
 Docente: Karina Salto.
+
+## Licencia
+
+Trabajo académico. Los derechos son de sus cinco autores y no se otorga licencia de uso: para reutilizar el código
+hace falta el permiso de todos.
